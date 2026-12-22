@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import type {
   ApiResponse,
   BudgetItem,
@@ -14,6 +15,9 @@ const backendApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:9000/api",
   headers: { "Content-Type": "application/json" },
 });
+
+const backendRoot = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:9000/api").replace(/\/+$/, "").replace(/\/api$/, "");
+let refreshPromise: Promise<string> | null = null;
 
 export const getToken = (): string | null => {
   if (typeof window === "undefined") return null;
@@ -46,6 +50,54 @@ backendApi.interceptors.request.use((config) => {
   }
   return config;
 });
+
+backendApi.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _authRetried?: boolean }) | undefined;
+    if (error.response?.status !== 401 || !original || original._authRetried || String(original.url || "").startsWith("/auth/")) {
+      return Promise.reject(error);
+    }
+
+    original._authRetried = true;
+    let refreshToken: string | null = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem("wb:auth") || "null");
+      refreshToken = typeof saved?.refreshToken === "string" ? saved.refreshToken : null;
+    } catch {
+      refreshToken = null;
+    }
+
+    if (!refreshToken) {
+      localStorage.removeItem("wb:auth");
+      window.dispatchEvent(new Event("wb:auth-expired"));
+      return Promise.reject(error);
+    }
+
+    try {
+      if (!refreshPromise) {
+        refreshPromise = axios.post(`${backendRoot}/api/auth/refresh`, { refreshToken })
+          .then(({ data }) => {
+            const saved = JSON.parse(localStorage.getItem("wb:auth") || "{}");
+            const next = { ...saved, token: data.token, refreshToken: data.refreshToken };
+            localStorage.setItem("wb:auth", JSON.stringify(next));
+            setAuthToken(data.token);
+            window.dispatchEvent(new CustomEvent("wb:auth-updated", { detail: next }));
+            return data.token as string;
+          })
+          .finally(() => { refreshPromise = null; });
+      }
+      const token = await refreshPromise;
+      original.headers.set("Authorization", `Bearer ${token}`);
+      return backendApi(original);
+    } catch (refreshError) {
+      localStorage.removeItem("wb:auth");
+      setAuthToken(null);
+      window.dispatchEvent(new Event("wb:auth-expired"));
+      return Promise.reject(refreshError);
+    }
+  },
+);
 
 export const budgetApi = {
   reorder: async (category: BudgetCategory, orderedIds: string[]): Promise<void> => {
