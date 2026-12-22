@@ -20,6 +20,7 @@ interface BudgetState {
   setActiveTab: (tab: BudgetCategory) => void;
   fetchItems: () => Promise<void>;
   addFunds: (category: BudgetCategory, amount: number) => Promise<void>;
+  reorderItems: (category: BudgetCategory, orderedIds: string[]) => Promise<void>;
   addItem: (item: BudgetItemInput) => Promise<void>;
   addBulkItems: (items: BudgetDefaultPayload[]) => Promise<void>;
   updateItem: (id: string, item: Partial<BudgetItemInput>) => Promise<void>;
@@ -76,6 +77,22 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Lỗi thêm ngân sách";
       set({ error: message });
+    }
+  },
+  reorderItems: async (category, orderedIds) => {
+    const previousItems = get().items;
+    const order = new Map(orderedIds.map((id, index) => [id, index]));
+    set((state) => {
+      const orderedCategoryItems = state.items
+        .filter((item) => item.category === category)
+        .sort((a, b) => (order.get(a._id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b._id) ?? Number.MAX_SAFE_INTEGER));
+      let categoryIndex = 0;
+      return { items: state.items.map((item) => item.category === category ? orderedCategoryItems[categoryIndex++] : item) };
+    });
+    try {
+      await budgetApi.reorder(category, orderedIds);
+    } catch (err: unknown) {
+      set({ items: previousItems, error: err instanceof Error ? err.message : "Lỗi sắp xếp hạng mục" });
     }
   },
 

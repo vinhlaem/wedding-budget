@@ -48,6 +48,9 @@ backendApi.interceptors.request.use((config) => {
 });
 
 export const budgetApi = {
+  reorder: async (category: BudgetCategory, orderedIds: string[]): Promise<void> => {
+    await backendApi.put("/budgets/reorder", { category, orderedIds });
+  },
   getFunds: async (): Promise<Record<BudgetCategory, number>> => {
     const { data } = await backendApi.get<ApiResponse<Record<BudgetCategory, number>>>("/budgets/funds");
     return data.data;

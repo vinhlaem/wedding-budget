@@ -1,9 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useBudgetStore } from "../store/budgetStore";
 import { useState } from "react";
 import { formatCurrency, formatNumber, parseInputNumber } from "../utils/format";
-import { Wallet, CreditCard, PiggyBank, TrendingUp } from "lucide-react";
+import { Wallet, CreditCard, PiggyBank, TrendingUp, Plus } from "lucide-react";
 
 export default function SummaryCards() {
   const items = useBudgetStore((s) => s.items);
@@ -23,40 +23,54 @@ export default function SummaryCards() {
 
   const cards = [
     {
-      label: "Tổng ngân sách",
+      label: "T\u1ed5ng ng\u00e2n s\u00e1ch",
       value: formatCurrency(totalEstimated),
       icon: Wallet,
       iconBg: "bg-blue-50",
       iconColor: "text-blue-500",
       valueColor: "text-blue-600",
       border: "border-blue-100",
+      action: false,
     },
     {
-      label: "Tổng đã cọc",
+      label: "T\u1ed5ng \u0111\u00e3 c\u1ecdc",
       value: formatCurrency(totalDeposit),
       icon: CreditCard,
       iconBg: "bg-rose-50",
       iconColor: "text-rose-500",
       valueColor: "text-rose-600",
       border: "border-rose-100",
+      action: false,
     },
     {
-      label: "Tổng còn lại",
+      label: "T\u1ed5ng c\u00f2n l\u1ea1i",
       value: formatCurrency(totalRemaining),
       icon: PiggyBank,
       iconBg: "bg-amber-50",
       iconColor: "text-amber-500",
       valueColor: "text-amber-600",
       border: "border-amber-100",
+      action: false,
     },
     {
-      label: "Hoàn thành",
+      label: "S\u1ed1 ti\u1ec1n hi\u1ec7n c\u00f3",
+      value: funds[activeTab] == null ? "Ch\u01b0a thi\u1ebft l\u1eadp" : formatCurrency(funds[activeTab] ?? 0),
+      icon: Wallet,
+      iconBg: "bg-violet-50",
+      iconColor: "text-violet-500",
+      valueColor: (funds[activeTab] ?? 0) < 0 ? "text-red-600" : "text-violet-600",
+      border: "border-violet-100",
+      action: true,
+    },
+    {
+      label: "Ho\u00e0n th\u00e0nh",
       value: `${completionPct}%`,
       icon: TrendingUp,
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-500",
       valueColor: "text-emerald-600",
       border: "border-emerald-100",
+      action: false,
       sub: `${completedCount} / ${tabItems.length} hạng mục`,
       progress: completionPct,
     },
@@ -64,11 +78,6 @@ export default function SummaryCards() {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div className="animate-fade-in bg-white rounded-2xl border border-violet-100 p-5 shadow-sm">
-        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-1">Số tiền hiện có</p>
-        <p className={`text-2xl font-bold leading-tight ${(funds[activeTab] ?? 0) < 0 ? "text-red-600" : "text-violet-600"}`}>{funds[activeTab] == null ? "Chưa thiết lập" : formatCurrency(funds[activeTab] ?? 0)}</p>
-        <button onClick={() => { setAdding(true); setAmount(""); }} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100">＋ Thêm tiền</button>
-      </div>
       {cards.map((card, i) => (
         <div
           key={card.label}
@@ -102,6 +111,14 @@ export default function SummaryCards() {
                 style={{ width: `${card.progress}%` }}
               />
             </div>
+          )}
+          {card.action && (
+            <button
+              onClick={() => { setAdding(true); setAmount(""); }}
+              className="inline-flex items-center gap-1 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100"
+            >
+              <Plus size={13} /> Thêm tiền
+            </button>
           )}
         </div>
       ))}

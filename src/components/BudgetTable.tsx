@@ -321,8 +321,9 @@ export default function BudgetTable({
   setModalOpen,
   addNewItem,
 }: Props) {
-  const { updateItem } = useBudgetStore();
+  const { updateItem, reorderItems } = useBudgetStore();
   const { highlightDeadline } = useNotificationStore();
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   const handleStatusChange = (
     id: string,
@@ -344,6 +345,17 @@ export default function BudgetTable({
   const totalEstimated = items.reduce((s, i) => s + i.estimatedCost, 0);
   const totalDeposit = items.reduce((s, i) => s + i.depositPaid, 0);
   const totalRemaining = totalEstimated - totalDeposit;
+
+  const moveItem = (targetId: string) => {
+    if (!draggedId || draggedId === targetId) return;
+    const ids = items.map((item) => item._id);
+    const from = ids.indexOf(draggedId);
+    const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    void reorderItems(items[0]?.category ?? "dam-hoi", ids);
+    setDraggedId(null);
+  };
 
   return (
     <div className="bg-white rounded-2xl border border-zinc-100 shadow-sm overflow-hidden">
@@ -428,8 +440,13 @@ export default function BudgetTable({
               return (
                 <tr
                   key={item._id}
+                  draggable
+                  onDragStart={() => setDraggedId(item._id)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={() => moveItem(item._id)}
+                  onDragEnd={() => setDraggedId(null)}
                   data-deadline={dlStr || undefined}
-                  className={`border-b border-zinc-50 hover:bg-zinc-50/40 transition-colors group ${rowBorder} ${isHighlighted ? "ring-2 ring-inset ring-blue-300 bg-blue-50/30" : ""}`}
+                  className={`border-b border-zinc-50 hover:bg-zinc-50/40 transition-colors group cursor-grab active:cursor-grabbing ${draggedId === item._id ? "opacity-40" : ""} ${rowBorder} ${isHighlighted ? "ring-2 ring-inset ring-blue-300 bg-blue-50/30" : ""}`}
                 >
                   <td className="px-5 py-3.5 text-zinc-300 font-medium text-xs">
                     {idx + 1}
@@ -602,8 +619,13 @@ export default function BudgetTable({
           return (
             <div
               key={item._id}
+              draggable
+              onDragStart={() => setDraggedId(item._id)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => moveItem(item._id)}
+              onDragEnd={() => setDraggedId(null)}
               data-deadline={dlStr || undefined}
-              className={`p-4 animate-fade-in ${rowBorder} ${isHighlighted ? "ring-2 ring-inset ring-blue-300 bg-blue-50/30" : ""}`}
+              className={`p-4 animate-fade-in cursor-grab active:cursor-grabbing ${draggedId === item._id ? "opacity-40" : ""} ${rowBorder} ${isHighlighted ? "ring-2 ring-inset ring-blue-300 bg-blue-50/30" : ""}`}
               style={{ animationDelay: `${idx * 40}ms` }}
             >
               <div className="flex items-start justify-between mb-3">
