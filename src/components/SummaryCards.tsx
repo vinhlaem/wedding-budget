@@ -2,7 +2,7 @@
 
 import { useBudgetStore } from "../store/budgetStore";
 import { useState } from "react";
-import { formatCurrency } from "../utils/format";
+import { formatCurrency, formatNumber, parseInputNumber } from "../utils/format";
 import { Wallet, CreditCard, PiggyBank, TrendingUp } from "lucide-react";
 
 export default function SummaryCards() {
@@ -105,7 +105,7 @@ export default function SummaryCards() {
           )}
         </div>
       ))}
-      {adding && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setAdding(false)}><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}><h2 className="mb-3 font-semibold text-zinc-900">Thêm vào số tiền hiện có</h2><input autoFocus type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} placeholder="Số tiền" className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 outline-none focus:border-violet-400"/><div className="mt-4 flex justify-end gap-2"><button onClick={() => setAdding(false)} className="rounded-lg px-3 py-2 text-sm text-zinc-500">Hủy</button><button disabled={!Number(amount)} onClick={async () => { await addFunds(activeTab, Number(amount)); setAdding(false); }} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Thêm</button></div></div></div>}
+      {adding && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setAdding(false)}><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}><h2 className="mb-3 font-semibold text-zinc-900">Thêm vào số tiền hiện có</h2><input autoFocus type="text" inputMode="numeric" value={amount} onChange={(e) => { const parsed = parseInputNumber(e.target.value); setAmount(parsed > 0 ? formatNumber(parsed) : ""); }} onKeyDown={(e) => { const parsed = parseInputNumber(amount); if (e.key === "Enter" && parsed > 0) { void addFunds(activeTab, parsed); setAdding(false); } }} placeholder="Số tiền" className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 outline-none focus:border-violet-400"/><div className="mt-4 flex justify-end gap-2"><button onClick={() => setAdding(false)} className="rounded-lg px-3 py-2 text-sm text-zinc-500">Hủy</button><button disabled={!parseInputNumber(amount)} onClick={async () => { await addFunds(activeTab, parseInputNumber(amount)); setAdding(false); }} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Thêm</button></div></div></div>}
     </div>
   );
 }
