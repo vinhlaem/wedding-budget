@@ -1,18 +1,25 @@
 ﻿"use client";
 
 import { useBudgetStore } from "../store/budgetStore";
+import { useState } from "react";
 import { formatCurrency } from "../utils/format";
 import { Wallet, CreditCard, PiggyBank, TrendingUp } from "lucide-react";
 
 export default function SummaryCards() {
   const items = useBudgetStore((s) => s.items);
+  const activeTab = useBudgetStore((s) => s.activeTab);
+  const funds = useBudgetStore((s) => s.funds);
+  const addFunds = useBudgetStore((s) => s.addFunds);
+  const [adding, setAdding] = useState(false);
+  const [amount, setAmount] = useState("");
+  const tabItems = items.filter((i) => i.category === activeTab);
 
-  const totalEstimated = items.reduce((sum, i) => sum + i.estimatedCost, 0);
-  const totalDeposit = items.reduce((sum, i) => sum + i.depositPaid, 0);
+  const totalEstimated = tabItems.reduce((sum, i) => sum + i.estimatedCost, 0);
+  const totalDeposit = tabItems.reduce((sum, i) => sum + i.depositPaid, 0);
   const totalRemaining = totalEstimated - totalDeposit;
-  const completedCount = items.filter((i) => i.status === "hoan-thanh").length;
+  const completedCount = tabItems.filter((i) => i.status === "hoan-thanh").length;
   const completionPct =
-    items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
+    tabItems.length > 0 ? Math.round((completedCount / tabItems.length) * 100) : 0;
 
   const cards = [
     {
@@ -50,13 +57,18 @@ export default function SummaryCards() {
       iconColor: "text-emerald-500",
       valueColor: "text-emerald-600",
       border: "border-emerald-100",
-      sub: `${completedCount} / ${items.length} hạng mục`,
+      sub: `${completedCount} / ${tabItems.length} hạng mục`,
       progress: completionPct,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="animate-fade-in bg-white rounded-2xl border border-violet-100 p-5 shadow-sm">
+        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-1">Số tiền hiện có</p>
+        <p className={`text-2xl font-bold leading-tight ${(funds[activeTab] ?? 0) < 0 ? "text-red-600" : "text-violet-600"}`}>{funds[activeTab] == null ? "Chưa thiết lập" : formatCurrency(funds[activeTab] ?? 0)}</p>
+        <button onClick={() => { setAdding(true); setAmount(""); }} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100">＋ Thêm tiền</button>
+      </div>
       {cards.map((card, i) => (
         <div
           key={card.label}
@@ -93,6 +105,7 @@ export default function SummaryCards() {
           )}
         </div>
       ))}
+      {adding && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setAdding(false)}><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}><h2 className="mb-3 font-semibold text-zinc-900">Thêm vào số tiền hiện có</h2><input autoFocus type="text" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} placeholder="Số tiền" className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 outline-none focus:border-violet-400"/><div className="mt-4 flex justify-end gap-2"><button onClick={() => setAdding(false)} className="rounded-lg px-3 py-2 text-sm text-zinc-500">Hủy</button><button disabled={!Number(amount)} onClick={async () => { await addFunds(activeTab, Number(amount)); setAdding(false); }} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Thêm</button></div></div></div>}
     </div>
   );
 }

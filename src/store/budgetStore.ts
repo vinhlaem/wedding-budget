@@ -15,9 +15,11 @@ interface BudgetState {
   loading: boolean;
   error: string | null;
   activeTab: BudgetCategory;
+  funds: Partial<Record<BudgetCategory, number>>;
 
   setActiveTab: (tab: BudgetCategory) => void;
   fetchItems: () => Promise<void>;
+  addFunds: (category: BudgetCategory, amount: number) => Promise<void>;
   addItem: (item: BudgetItemInput) => Promise<void>;
   addBulkItems: (items: BudgetDefaultPayload[]) => Promise<void>;
   updateItem: (id: string, item: Partial<BudgetItemInput>) => Promise<void>;
@@ -51,6 +53,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
   loading: false,
   error: null,
   activeTab: "dam-hoi",
+  funds: {},
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -58,10 +61,21 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const items = await budgetApi.getAll();
-      set({ items, loading: false });
+      const funds = await budgetApi.getFunds();
+      set({ items, funds, loading: false });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Lỗi tải dữ liệu";
       set({ error: message, loading: false });
+    }
+  },
+  addFunds: async (category, amount) => {
+    try {
+      await budgetApi.addFunds(category, amount);
+      const funds = await budgetApi.getFunds();
+      set({ funds });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Lỗi thêm ngân sách";
+      set({ error: message });
     }
   },
 
